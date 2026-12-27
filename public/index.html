@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie</title>
+  <meta name="description" content="Order food by chatting. Your diet and allergies are always respected.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 26C6 12 14 6 27 5c0 13-6 21-21 21z' fill='%23176b46'/><path d='M6 26 19 13' stroke='%23fff' stroke-width='2'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="welcome" class="welcome" hidden>
+    <section class="pitch">
+      <p class="brand">Twiggy Genie</p>
+      <h1>Say what you're craving. We'll keep it safe for you.</h1>
+      <p>Tell Genie something like “spicy, under ₹300, no peanuts”. It finds the dish, shows you the total, and orders only after you say yes.</p>
+      <button id="guest" class="primary">Try it as a guest</button>
+      <p class="small">No account needed. You can set your diet and allergies inside.</p>
+    </section>
+    <form id="auth" class="card">
+      <div class="tabs">
+        <button type="button" id="tab-login" aria-pressed="true">Log in</button>
+        <button type="button" id="tab-signup" aria-pressed="false">Sign up</button>
+      </div>
+      <label class="signup-only" hidden>Name <input name="name" autocomplete="name" maxlength="80"></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <p id="auth-error" class="error" role="alert"></p>
+      <button class="primary" id="auth-submit">Log in</button>
+    </form>
+  </main>
+
+  <div id="shop" class="shop" hidden>
+    <header>
+      <p class="brand">Twiggy Genie</p>
+      <button id="open-profile" class="chip" title="Change your diet, allergies, city or budget"></button>
+      <nav>
+        <button id="new-chat">New chat</button>
+        <button id="open-connect">Connect an AI app</button>
+        <button id="logout">Log out</button>
+      </nav>
+    </header>
+
+    <section class="chat" aria-label="Chat with Genie">
+      <div id="messages" aria-live="polite"></div>
+      <div id="ideas" class="ideas"></div>
+      <form id="composer">
+        <button type="button" id="mic" title="Speak your order" aria-label="Speak your order" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <input id="message" autocomplete="off" maxlength="1000" placeholder="What would you like to eat?" aria-label="Message to Genie">
+        <button class="primary" id="send">Send</button>
+      </form>
+    </section>
+
+    <aside aria-label="Your cart and order">
+      <section id="cart"></section>
+      <section id="order" hidden></section>
+    </aside>
+  </div>
+
+  <dialog id="profile">
+    <form method="dialog" id="profile-form">
+      <h2>Your food profile</h2>
+      <p class="small">Genie and every connected app follow these rules.</p>
+      <label>Diet <select name="diet"></select></label>
+      <fieldset><legend>Allergies</legend><div id="allergens" class="checks"></div></fieldset>
+      <label>City <select name="city"></select></label>
+      <label>Address <input name="address" maxlength="300"></label>
+      <label>Usual budget per order (₹) <input name="budget" type="number" min="1" max="100000" placeholder="No limit"></label>
+      <p id="profile-error" class="error" role="alert"></p>
+      <div class="row"><button type="button" class="close">Cancel</button><button type="button" id="save-profile" class="primary">Save profile</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="connect">
+    <h2>Order from your own AI app</h2>
+    <p>Claude Desktop, Cursor and other MCP apps can order for you. Create a token, then add this server to the app's MCP settings.</p>
+    <button id="make-token" class="primary">Create a token</button>
+    <div id="token-box" hidden>
+      <p class="small">Copy it now. It is shown only once and works for 60 days. Anyone with it can order as you.</p>
+      <pre id="mcp-config"></pre>
+      <button id="copy-config">Copy settings</button>
+    </div>
+    <div class="row"><button class="close">Close</button></div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
