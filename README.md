@@ -109,8 +109,10 @@ npm run eval -- --url ADD_LIVE_LINK --count 25 --delay 8000
 
 ## AI usage log
 
-| Where | Tool | What it did |
-| --- | --- | --- |
-| Design, code, tests, evals and documents | Claude (Anthropic) | Wrote them from the contest brief and dataset |
-| Finding faults | Claude | Ran the tests and evals, tried the site in a browser, and fixed what failed |
-| Answers inside the app | Gemini Flash-Lite through its OpenAI-compatible API | Chooses tools and writes replies |
+| Where | Tool | How AI was used | My contribution |
+|---|---|---|---|
+| Architecture, design and implementation | Claude (Anthropic) | Wrote the design, code, tests, eval scripts and documents from the contest brief and dataset. | Chose the project and stack direction. |
+| Debugging and validation | Claude (Anthropic) | Ran the tests and evals, tried the site in a browser, and fixed what failed. | Set up the accounts and keys, deployed on Vercel with Claude's help, and tried the live app. |
+| In-app conversational agent | Gemini Flash-Lite (OpenAI-compatible API) | Interprets user requests, chooses MCP tools and writes replies. | Created the Gemini key. The 8 tools come from the contest brief; Claude designed the validation and safety checks. |
+
+**Responsible use of AI:** Claude wrote most of the code. It was checked with automated tests and evals, and I am responsible for the final project.
