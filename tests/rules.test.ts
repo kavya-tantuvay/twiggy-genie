@@ -3,7 +3,7 @@ import { getCatalogue } from '../src/catalogue.js';
 import { statusAt } from '../src/orders.js';
 import { normaliseAllergens, tighten, whyBlocked } from '../src/rules.js';
 import type { Dish } from '../src/types.js';
-import { isYes, understand } from '../src/understand.js';
+import { isYes, replyLanguage, understand } from '../src/understand.js';
 
 const dish = (changes: Partial<Dish>): Dish => ({
   id: 'D1', restaurant_id: 'R1', name: 'Idli', veg_type: 'veg', jain_friendly: true, spice_level: 1, allergens: [], price: 100, prep_minutes: 10, rating: 4, ...changes });
@@ -42,6 +42,11 @@ test('reads limits, allergies and quantities from English and Hinglish', async (
   expect(understand('kuch teekha, 300 ke andar, bina mungfali', catalogue)).toMatchObject({ minSpice: 3, maxTotal: 300, avoid: ['peanut'] });
   expect(understand('order 10 paneer biryanis for the office', catalogue)).toMatchObject({ quantity: 10, dishWords: ['paneer', 'biryani'] });
   expect(understand('make it two', catalogue)).toMatchObject({ action: 'set_quantity', quantity: 2 });
+});
+
+test('picks the reply language from the message', () => {
+  expect(['something spicy under 300, no peanuts', 'make it two', 'kuch teekha khana hai', 'मुझे बिरयानी चाहिए'].map(replyLanguage))
+    .toEqual(['English', 'English', 'Hinglish', 'Hindi']);
 });
 
 test('order status follows the simulator and cancelling stops it', () => {

@@ -133,3 +133,11 @@ export function clarifyingQuestion(u: Understanding, message: string, cartIsEmpt
   }
   return null;
 }
+
+const HINGLISH = /\b(kuch|mujhe|mujhko|chahiye|chaiye|hai|hain|nahi|nahin|mat|bhai|yaar|aur|karo|kardo|dedo|khana|khaana|bhook|bhookh|teekha|meetha|wala|wali|kya|kitna|kitne|haan|thoda|accha|achha|mangwa|mangao|bhejo)\b/i;
+
+/** The model sometimes answers English in Hinglish, so code picks the language from the latest message. */
+export function replyLanguage(text: string): 'Hindi' | 'Hinglish' | 'English' {
+  if (/[\u0900-\u097F]/.test(text)) return 'Hindi';
+  return HINGLISH.test(text) ? 'Hinglish' : 'English';
+}
