@@ -2,8 +2,8 @@
 
 Order food by chatting, either on the Genie website or from any AI app that supports MCP. Diet, allergies, spending limits and confirmations are enforced in server code, so they hold whichever AI model is used.
 
-- **Live site:** ADD_LIVE_LINK
-- **MCP endpoint:** ADD_LIVE_LINK/mcp (Streamable HTTP, bearer token)
+- **Live site:** https://twiggy-genie-nine-blond.vercel.app
+- **MCP endpoint:** https://twiggy-genie-nine-blond.vercel.app/mcp (Streamable HTTP, bearer token)
 - **How it works and why:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Try it
@@ -23,7 +23,7 @@ Get a token in one of two ways:
 - For tests, call the contest endpoint. It creates a fresh user with the given profile:
 
 ```bash
-curl -X POST ADD_LIVE_LINK/api/eval/token -H "Content-Type: application/json" \
+curl -X POST https://twiggy-genie-nine-blond.vercel.app/api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
@@ -36,7 +36,7 @@ curl -X POST ADD_LIVE_LINK/api/eval/token -H "Content-Type: application/json" \
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "ADD_LIVE_LINK/mcp", "--header", "Authorization: Bearer <token>"]
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-nine-blond.vercel.app/mcp", "--header", "Authorization: Bearer <token>"]
     }
   }
 }
@@ -94,7 +94,7 @@ This works without any settings: it uses an in-memory Postgres and the rule-base
 **These numbers are for the planner, not the AI model.** To measure the live site with the model:
 
 ```bash
-npm run eval -- --url ADD_LIVE_LINK --count 25 --delay 8000
+npm run eval -- --url https://twiggy-genie-nine-blond.vercel.app --count 25 --delay 8000
 ```
 
 **What failed first.** The first run passed 37 of 40. The three failures (#10, #20, #34) ask for Chinese food in Hyderabad and desserts in Mumbai and Hyderabad. The dataset has no such restaurants there. Genie said it found nothing, but offered no alternative. Two things changed: Genie now suggests safe dishes within the same limits, and the eval accepts a clear "not available, here are alternatives" when the city has no restaurant of that cuisine.
