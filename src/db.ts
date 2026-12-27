@@ -46,6 +46,10 @@ const SCHEMA = [
     user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, state jsonb NOT NULL)`,
 ];
 
+/** A public account for judges, listed in the README. This is the hash of its password. */
+const DEMO_HASH =
+  '6e80e7390db476cc56cd4d702815b1e5:d6f469e19dda3500a7770588b47482bed22202066264de32cca80e87abdf5a62';
+
 const readData = (file: string) => readFileSync(join(process.cwd(), 'data', file), 'utf8');
 
 /** Creates the tables and loads the dataset the first time. Safe to run on every start. */
@@ -70,6 +74,12 @@ async function prepare(db: Db) {
          id text, restaurant_id text, name text, veg_type text, jain_friendly boolean, spice_level int,
          allergens jsonb, price int, prep_minutes int, rating float8) ON CONFLICT DO NOTHING`,
       [readData('dishes.json')],
+    );
+    await tx.query(
+      `INSERT INTO users (id, name, email, password_hash, kind, diet, allergens, city, address, lat, lng, budget)
+       VALUES ('demo', 'Demo', 'demo@twiggy.example', $1, 'member', 'veg', '["peanut"]', 'Bengaluru', 'Bengaluru city centre', 12.968, 77.5871, 500)
+       ON CONFLICT DO NOTHING`,
+      [DEMO_HASH],
     );
   });
 }

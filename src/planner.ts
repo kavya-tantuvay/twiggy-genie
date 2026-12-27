@@ -81,9 +81,7 @@ async function order({ u, call, cart, budget }: Context): Promise<string> {
     const { allergen, diet, examples } = { ...found.hidden, examples: found.hidden.examples };
     if (allergen || diet) {
       // The user asked for something unsafe for them. Explain and offer, but do not pick for them.
-      const options = await call('search_restaurants', { max_price: filters.max_price, max_eta_minutes: u.maxEta, limit: 3 });
-      const names = options.ok ? (options.data as SearchResult).restaurants.map((r) => `${r.dishes[0]!.name} (₹${r.dishes[0]!.price}, ${r.name})`) : [];
-      return `I can't add ${asked} for you: ${examples[0]}.${names.length ? ` Safe options near you: ${names.join('; ')}. Would you like one of these?` : ''}`;
+      return `I can't add ${asked} for you: ${examples[0]}.${await alternatives(u, call)}`;
     }
     // Nothing matches. Drop one detail at a time, and say so.
     if (!u.maxTotal) delete filters.max_price; // the usual budget is a preference, a stated limit is not
@@ -97,7 +95,7 @@ async function order({ u, call, cart, budget }: Context): Promise<string> {
       const r = await call('search_restaurants', { ...relaxed });
       if (r.ok && r.data.restaurants.length) { found = r.data; note = `${explanation} `; break; }
     }
-    if (!found.restaurants.length) return `I couldn't find ${asked} that fits in ${found.city}. Could you try another dish or a higher limit?`;
+    if (!found.restaurants.length) return `I couldn't find any ${asked.toLowerCase()} option that fits in ${found.city}.${await alternatives(u, call)}`;
   }
 
   const restaurant = found.restaurants[0]!;
@@ -107,6 +105,13 @@ async function order({ u, call, cart, budget }: Context): Promise<string> {
   const r = await call('add_to_cart', { dish_id: dish.dish_id, quantity, replace_cart: !sameRestaurant });
   if (!r.ok) return r.message;
   return `${note}I picked ${quantity} × ${dish.name} from ${restaurant.name}, rated ${dish.rating}, spice ${dish.spice_level}/5.`;
+}
+
+/** Safe dishes within the user's limits, offered but not added. */
+async function alternatives(u: Understanding, call: CallTool): Promise<string> {
+  const r = await call('search_restaurants', { max_price: u.maxTotal, max_eta_minutes: u.maxEta, limit: 3 });
+  const names = r.ok ? (r.data as SearchResult).restaurants.map((x) => `${x.dishes[0]!.name} (₹${x.dishes[0]!.price}, ${x.name})`) : [];
+  return names.length ? ` Safe options near you: ${names.join('; ')}. Would you like one of these?` : ' Could you try another dish or a higher limit?';
 }
 
 async function swap({ u, cart, call, catalogue }: Context): Promise<string> {

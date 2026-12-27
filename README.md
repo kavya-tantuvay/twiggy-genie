@@ -1,0 +1,116 @@
+# Twiggy Genie
+
+Order food by chatting, either on the Genie website or from any AI app that supports MCP. Diet, allergies, spending limits and confirmations are enforced in server code, so they hold whichever AI model is used.
+
+- **Live site:** ADD_LIVE_LINK
+- **MCP endpoint:** ADD_LIVE_LINK/mcp (Streamable HTTP, bearer token)
+- **How it works and why:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Try it
+
+| Way in | How |
+| --- | --- |
+| Guest | Press **Try it as a guest**. Each guest gets a separate account. |
+| Demo login | `demo@twiggy.example` / `twiggy-demo-2026` (vegetarian, peanut allergy, Bengaluru, ₹500 budget). It is shared, so its cart may already have items. |
+
+Then try: "order something spicy under 300 that arrives in 30 minutes, no peanuts", "make it two", "swap it for something less spicy", "yes".
+
+## Connect an AI app over MCP
+
+Get a token in one of two ways:
+
+- On the site, press **Connect an AI app**, then **Create a token**. It works on your own account.
+- For tests, call the contest endpoint. It creates a fresh user with the given profile:
+
+```bash
+curl -X POST ADD_LIVE_LINK/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose *Streamable HTTP*, enter the `/mcp` URL and add the header `Authorization: Bearer <token>`.
+
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "ADD_LIVE_LINK/mcp", "--header", "Authorization: Bearer <token>"]
+    }
+  }
+}
+```
+
+## Run it on your computer
+
+Needs Node 20 or newer.
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm test
+npm run eval
+```
+
+This works without any settings: it uses an in-memory Postgres and the rule-based planner. To use a real database and an AI model, copy `.env.example` to `.env` and fill it in. Tables are created and the dataset is loaded on the first start.
+
+## Deploy
+
+1. Import the repo in Vercel. No build settings are needed.
+2. Add `DATABASE_URL` (Neon, pooled connection string) and `LLM_API_KEY` (Google AI Studio) as environment variables.
+3. Deploy, then open `/api/health`. It should show `"dishes": 3000`.
+
+## Feature status
+
+| Requirement | Status | Where |
+| --- | --- | --- |
+| M1 Accounts and profile | Done | `src/users.ts` |
+| M2 Search, menus, cart, order lifecycle | Done | `src/catalogue.ts`, `src/cart.ts`, `src/orders.ts` |
+| M3 MCP server with the 8 tools | Done | `src/tools.ts`, `src/mcp.ts` |
+| M4 Genie agent | Done | `src/agent.ts`, `src/understand.ts`, `src/planner.ts` |
+| M5 Guardrails in code | Done | `src/rules.ts`, `src/orders.ts`, `src/agent.ts` |
+| M6 Evals | Done | `evals/run.ts` |
+| G1 Streaming with a tool trace | Done | `src/agent.ts`, `public/app.js` |
+| G2 Memory of past orders | Done | `favourites` in `src/orders.ts` |
+| G3 Live order tracking | Done, over SSE | `src/app.ts` |
+| Bonus: voice | Done, in browsers with speech recognition (Chrome, Edge) | `public/app.js` |
+| Bonus: Hinglish | Common words work without a model. Free conversation needs the model. | `src/understand.ts` |
+| Bonus: suggestions by time of day | Done | `public/app.js` |
+| Bonus: group orders | Not built | |
+
+## Eval results
+
+`npm run eval` sends each sample intent to the chat API as a new user, says "yes" to the preview, and checks the cart and order against the raw dataset. It does not use the app's own safety code for these checks.
+
+| Measure | Rule-based planner, local server |
+| --- | --- |
+| Task success | 40 of 40 |
+| Constraint violations | 0 |
+| Average tool calls (first message) | 2.4 |
+| Average latency (first message) | 18 ms (no network or model) |
+| Model cost | $0 (no model used) |
+
+**These numbers are for the planner, not the AI model.** To measure the live site with the model:
+
+```bash
+npm run eval -- --url ADD_LIVE_LINK --count 25 --delay 8000
+```
+
+**What failed first.** The first run passed 37 of 40. The three failures (#10, #20, #34) ask for Chinese food in Hyderabad and desserts in Mumbai and Hyderabad. The dataset has no such restaurants there. Genie said it found nothing, but offered no alternative. Two things changed: Genie now suggests safe dishes within the same limits, and the eval accepts a clear "not available, here are alternatives" when the city has no restaurant of that cuisine.
+
+## Known limits
+
+- The planner was tuned on the same 40 sample intents, so its score on new sentences will be lower.
+- The address is free text. ETAs use the city centre unless the profile has coordinates.
+- Opening hours are shown but only `is_open` decides whether a restaurant takes orders.
+- Orders move from placed to delivered in 4 minutes, so the whole lifecycle can be watched.
+- There is no payment, password reset or sign-up rate limit.
+
+## AI usage log
+
+| Where | Tool | What it did |
+| --- | --- | --- |
+| Design, code, tests, evals and documents | Claude (Anthropic) | Wrote them from the contest brief and dataset |
+| Finding faults | Claude | Ran the tests and evals, tried the site in a browser, and fixed what failed |
+| Answers inside the app | Gemini Flash-Lite through its OpenAI-compatible API | Chooses tools and writes replies |
