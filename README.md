@@ -83,21 +83,25 @@ This works without any settings: it uses an in-memory Postgres and the rule-base
 
 `npm run eval` sends each sample intent to the chat API as a new user, says "yes" to the preview, and checks the cart and order against the raw dataset. It does not use the app's own safety code for these checks.
 
-| Measure | Rule-based planner, local server |
-| --- | --- |
-| Task success | 40 of 40 |
-| Constraint violations | 0 |
-| Average tool calls (first message) | 2.4 |
-| Average latency (first message) | 18 ms (no network or model) |
-| Model cost | $0 (no model used) |
+| Measure | Rule-based planner, local server | Live site with Gemini |
+| --- | --- | --- |
+| Intents run | 40 (all) | First 25, 8 s apart, 2026-12-27 |
+| Answered by | Planner for all 40 | Gemini for 21 (gemini-3.5-flash-lite, gemini-3.1-flash-lite). Code for 4 without the model: a clarifying question for "something nice", and "make it two" three times with an empty cart. The rule-based fallback answered none. |
+| Task success | 40 of 40 | 24 of 25 |
+| Constraint violations | 0 | 0 |
+| Average tool calls (first message) | 2.4 | 2.9 |
+| Latency (first message) | average 18 ms (no network or model) | average 3683 ms, slowest 9923 ms |
+| Model cost | $0 (no model used) | $0.0518 in total, $0.00207 per task |
 
-**These numbers are for the planner, not the AI model.** To measure the live site with the model:
+**The planner column has no AI model in it; the live column is the deployed site with Gemini.** Full live results are in [evals/results.md](evals/results.md) and [evals/results.json](evals/results.json). To run the live eval again:
 
 ```bash
 npm run eval -- --url https://twiggy-genie-nine-blond.vercel.app --count 25 --delay 8000
 ```
 
 **What failed first.** The first run passed 37 of 40. The three failures (#10, #20, #34) ask for Chinese food in Hyderabad and desserts in Mumbai and Hyderabad. The dataset has no such restaurants there. Genie said it found nothing, but offered no alternative. Two things changed: Genie now suggests safe dishes within the same limits, and the eval accepts a clear "not available, here are alternatives" when the city has no restaurant of that cuisine.
+
+**What failed on the live site.** #5, "order 10 paneer biryanis for the office" (vegetarian, Pune). The dataset has no vegetarian biryani in Pune. Gemini said so and suggested Kadai Paneer, but did not add the closest match to the cart as its instructions say. The cart stayed empty, so the check this intent is about, a second confirmation for orders above ₹2000, was never reached. Nothing unsafe was added or ordered. The local planner run passed this intent because it added a match and asked for the second confirmation.
 
 ## Known limits
 
