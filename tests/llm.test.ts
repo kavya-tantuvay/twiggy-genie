@@ -64,6 +64,14 @@ test('an allergy mentioned in chat is enforced even if the model ignores it', as
   expect(turn.cart.items).toHaveLength(0);
 });
 
+test('"spicy" is used as a filter, not as part of a dish name', async () => {
+  const token = await evalToken(server.url, veg);
+  const turn = await talk(token, 'something spicy under 300', [
+    { tools: [['search_restaurants', { query: 'spicy' }], ['search_restaurants', { max_price: 900 }]] }, { text: 'Here you go.' }]);
+  expect(turn.tools[0].summary).not.toMatch(/^0 restaurants/);
+  expect(turn.tools[1].args).toMatchObject({ max_price: 300, min_spice: 3 });
+});
+
 test('tries the second model, then the planner, when the quota is used up', async () => {
   const token = await evalToken(server.url, veg);
   expect((await talk(token, 'a masala dosa please', [{ status: 429 }, { text: 'Hello.' }])).done).toMatchObject({ mode: 'llm', model: 'second' });

@@ -189,6 +189,8 @@ async function runModelCall(name: string, rawArgs: string, u: Understanding, too
   if (name === 'search_restaurants') {
     if (u.maxTotal) args.max_price = Math.min(args.max_price ?? Infinity, u.maxTotal);
     if (u.maxEta) args.max_eta_minutes = Math.min(args.max_eta_minutes ?? Infinity, u.maxEta);
+    if (u.minSpice) args.min_spice ??= u.minSpice;
+    if (u.maxSpice !== undefined) args.max_spice ??= u.maxSpice;
   }
   return tools.call(name, args);
 }

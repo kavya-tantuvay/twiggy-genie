@@ -77,9 +77,14 @@ type DishResult = ReturnType<typeof dishView> & { eta_minutes: number };
 const singular = (word: string) => (word.length > 3 ? word.replace(/ies$/, 'y').replace(/s$/, '') : word);
 export const words = (text: string) => (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(singular);
 
+const TASTE_WORDS = new Set(words('spicy mild cheap filling light food dish dishes'));
+
 export async function searchRestaurants(profile: Profile, filters: SearchFilters) {
   const { restaurants, menus } = await getCatalogue();
-  const wanted = words(filters.query ?? '');
+  // AI models often put taste words in the query. No dish is named "spicy", so treat it as the filter it means.
+  const asked = words(filters.query ?? '');
+  const wanted = asked.filter((w) => !TASTE_WORDS.has(w));
+  if (asked.includes('spicy') && filters.max_spice === undefined) filters = { ...filters, min_spice: filters.min_spice ?? 3 };
   const cuisine = filters.cuisine?.trim().toLowerCase();
   const hidden = { allergen: 0, diet: 0, closed: 0 };
   const examples = new Set<string>();
